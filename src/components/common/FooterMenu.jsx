@@ -84,18 +84,27 @@ const FooterMenu = ({
             options={themesOptions}
             isSearchable={false}
             isSelected={false}
+            aria-label="Theme"
             onChange={handleThemeChange}
             menuPlacement="top"
           ></Select>
 
-          <IconButton onClick={toggleFocusedMode}>
+          <IconButton
+            onClick={toggleFocusedMode}
+            aria-label="Focus mode"
+            aria-pressed={isFocusedMode}
+          >
             <Tooltip title={FOCUS_MODE}>
               <span className={getModeButtonClassName(isFocusedMode)}>
                 <SelfImprovementIcon fontSize="medium"></SelfImprovementIcon>
               </span>
             </Tooltip>
           </IconButton>
-          <IconButton onClick={toggleSoundMode}>
+          <IconButton
+            onClick={toggleSoundMode}
+            aria-label="Typing sound"
+            aria-pressed={soundMode}
+          >
             <Tooltip title={SOUND_MODE_TOOLTIP}>
               <span className={getModeButtonClassName(soundMode)}>
                 <VolumeUpIcon fontSize="medium"></VolumeUpIcon>
@@ -108,11 +117,16 @@ const FooterMenu = ({
             options={soundOptions}
             isSearchable={false}
             isSelected={false}
+            aria-label="Typing sound"
             onChange={handleSoundTypeChange}
             menuPlacement="top"
           ></Select>)}
          
-          <IconButton onClick={toggleCoffeeMode}>
+          <IconButton
+            onClick={toggleCoffeeMode}
+            aria-label="Free typing mode"
+            aria-pressed={isCoffeeMode}
+          >
             <Tooltip
               title={
                 <span style={{ whiteSpace: "pre-line" }}>{FREE_MODE}</span>
@@ -123,14 +137,22 @@ const FooterMenu = ({
               </span>
             </Tooltip>
           </IconButton>
-          <IconButton onClick={toggleTrainerMode}>
+          <IconButton
+            onClick={toggleTrainerMode}
+            aria-label="Keyboard trainer mode"
+            aria-pressed={isTrainerMode}
+          >
             <Tooltip title={TRAINER_MODE}>
               <span className={getModeButtonClassName(isTrainerMode)}>
                 <KeyboardAltOutlinedIcon fontSize="medium"></KeyboardAltOutlinedIcon>
               </span>
             </Tooltip>
           </IconButton>
-          <IconButton onClick={toggleMusicMode}>
+          <IconButton
+            onClick={toggleMusicMode}
+            aria-label="Music player"
+            aria-pressed={isMusicMode}
+          >
             <Tooltip title={MUSIC_MODE}>
               <span className={getModeButtonClassName(isMusicMode)}>
                 <MusicNoteIcon fontSize="medium"></MusicNoteIcon>
@@ -185,7 +207,7 @@ const FooterMenu = ({
                     </Link>
                     <Link
                       margin="inherit"
-                      href="https://github.com/kalashjain1010/"
+                      href="https://github.com/kalashjain1010/Speed-type"
                     >
                       {GITHUB_REPO_LINK}
                     </Link>
@@ -194,7 +216,8 @@ const FooterMenu = ({
               placement="top-start"
             >
               <IconButton
-                href="https://github.com/kalashjain1010/"
+                href="https://github.com/kalashjain1010/Speed-type"
+                aria-label="Speed Types on GitHub"
                 color="inherit"
               >
                 <GitHubIcon></GitHubIcon>
@@ -205,11 +228,11 @@ const FooterMenu = ({
         {isBottomLogoEnabled && (
           <Box display="block" flexDirection="row" className="bottom-info">
             <IconButton
-              href="https://github.com/kalashjain1010"
+              href="https://github.com/kalashjain1010/Speed-type"
               color="inherit"
             >
               <span>
-                Type Master<KeyboardAltIcon fontSize="small" />
+                Speed Types<KeyboardAltIcon fontSize="small" />
               </span>
             </IconButton>
           </Box>
