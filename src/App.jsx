@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { ThemeProvider } from "styled-components";
 import { defaultTheme, themesOptions } from "./style/theme";
 import { GlobalStyles } from "./style/global";
@@ -15,13 +15,17 @@ import {
 } from "./constants/Constants";
 import useLocalPersistState from "./hooks/useLocalPersistState";
 import DefaultKeyboard from "./components/features/Keyboard/DefaultKeyboard";
-import WordsCard from "./components/features/WordsCard/WordsCard";
 import {
   SOUND_MODE,
   soundOptions,
   DEFAULT_SOUND_TYPE,
   DEFAULT_SOUND_TYPE_KEY,
 } from "./components/features/sound/sound";
+
+// ships ~1.3 MB of vocabulary JSON, so only load it when the mode is opened
+const WordsCard = lazy(() =>
+  import("./components/features/WordsCard/WordsCard")
+);
 
 function App() {
   // localStorage persist theme setting
@@ -31,10 +35,8 @@ function App() {
       const localTheme = JSON.parse(stickyTheme);
       const upstreamTheme = themesOptions.find(
         (e) => e.label === localTheme.label
-      ).value;
-      // we will do a deep equal here. In case we want to support customized local theme.
-      const isDeepEqual = localTheme === upstreamTheme;
-      return isDeepEqual ? localTheme : upstreamTheme;
+      );
+      return upstreamTheme ? upstreamTheme.value : defaultTheme;
     }
     return defaultTheme;
   });
@@ -211,7 +213,9 @@ function App() {
             ></DefaultKeyboard>
           )}
           {isWordsCardMode && !isCoffeeMode && !isTrainerMode && (
-            <WordsCard soundMode={soundMode} soundType={soundType}></WordsCard>
+            <Suspense fallback={null}>
+              <WordsCard soundMode={soundMode} soundType={soundType}></WordsCard>
+            </Suspense>
           )}
           <FooterMenu
             themesOptions={themesOptions}

@@ -7,7 +7,7 @@ import {
   SELECT_ONE_OR_MORE_CHAPTERS,
 } from "../../../constants/Constants";
 import useLocalPersistState from "../../../hooks/useLocalPersistState";
-import { wordsCardVocabGenerator } from "../../../scripts/wordsGenerator";
+import { wordsCardVocabGenerator } from "../../../scripts/wordsCardVocabGenerator";
 import { Grid, Box, Tooltip } from "@mui/material";
 import IconButton from "../../utils/IconButton";
 import { Dialog } from "@mui/material";
