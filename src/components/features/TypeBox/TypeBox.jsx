@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import useSound from "use-sound";
 import {
   wordsGenerator,
@@ -119,7 +119,11 @@ const TypeBox = ({
 
   // set up timer state
   const [countDown, setCountDown] = useState(countDownConstant);
-  const [intervalId, setIntervalId] = useState(null);
+  const intervalRef = useRef(null);
+
+  // set when a virtual keyboard reports keyCode 229 ("Unidentified"), e.g. Android Gboard;
+  // the actual key is then resolved from the input value in onChange
+  const isVirtualKeyRef = useRef(false);
 
   // set up game loop status state
   const [status, setStatus] = useState("waiting");
@@ -142,7 +146,6 @@ const TypeBox = ({
 
   // setup stats
   const [rawKeyStrokes, setRawKeyStrokes] = useState(0);
-  const [wpmKeyStrokes, setWpmKeyStrokes] = useState(0);
   const [wpm, setWpm] = useState(0);
   const [statsCharCount, setStatsCharCount] = useState([]);
 
@@ -185,13 +188,12 @@ const TypeBox = ({
     setCountDown(newCountDown);
     setDifficulty(difficulty);
     setLanguage(language);
-    clearInterval(intervalId);
+    clearInterval(intervalRef.current);
+    intervalRef.current = null;
     setWpm(0);
     setRawKeyStrokes(0);
-    setWpmKeyStrokes(0);
     setCurrInput("");
     setPrevInput("");
-    setIntervalId(null);
     setCurrWordIndex(0);
     setCurrCharIndex(-1);
     setCurrChar("");
@@ -221,72 +223,109 @@ const TypeBox = ({
 
     if (status !== "started") {
       setStatus("started");
-      let intervalId = setInterval(() => {
-        setCountDown((prevCountdown) => {
-          if (prevCountdown === 0) {
-            clearInterval(intervalId);
-            // current total extra inputs char count
-            const currCharExtraCount = Object.values(history)
-              .filter((e) => typeof e === "number")
-              .reduce((a, b) => a + b, 0);
-
-            // current correct inputs char count
-            const currCharCorrectCount = Object.values(history).filter(
-              (e) => e === true
-            ).length;
-
-            // current correct inputs char count
-            const currCharIncorrectCount = Object.values(history).filter(
-              (e) => e === false
-            ).length;
-
-            // current missing inputs char count
-            const currCharMissingCount = Object.values(history).filter(
-              (e) => e === undefined
-            ).length;
-
-            // current total advanced char counts
-            const currCharAdvancedCount =
-              currCharCorrectCount +
-              currCharMissingCount +
-              currCharIncorrectCount;
-
-            // When total inputs char count is 0,
-            // that is to say, both currCharCorrectCount and currCharAdvancedCount are 0,
-            // accuracy turns out to be 0 but NaN.
-            const accuracy =
-              currCharCorrectCount === 0
-                ? 0
-                : (currCharCorrectCount / currCharAdvancedCount) * 100;
-
-            setStatsCharCount([
-              accuracy,
-              currCharCorrectCount,
-              currCharIncorrectCount,
-              currCharMissingCount,
-              currCharAdvancedCount,
-              currCharExtraCount,
-            ]);
-
-            checkPrev();
-            setStatus("finished");
-
-            return countDownConstant;
-          } else {
-            return prevCountdown - 1;
-          }
-        });
+      clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => {
+        setCountDown((prevCountdown) => prevCountdown - 1);
       }, 1000);
-      setIntervalId(intervalId);
     }
   };
+
+  // WPM counts only correctly typed words (plus the space after each), 5 chars per word
+  const getWpm = (elapsedSeconds) => {
+    if (elapsedSeconds <= 0) {
+      return 0;
+    }
+    let correctChars = 0;
+    wordsCorrect.forEach((wordIdx) => {
+      correctChars += words[wordIdx].length + (wordIdx < currWordIndex ? 1 : 0);
+    });
+    return (correctChars / 5 / elapsedSeconds) * 60;
+  };
+
+  const finish = () => {
+    clearInterval(intervalRef.current);
+    intervalRef.current = null;
+
+    // current total extra inputs char count
+    const currCharExtraCount = Object.values(history)
+      .filter((e) => typeof e === "number")
+      .reduce((a, b) => a + b, 0);
+
+    // current correct inputs char count
+    const currCharCorrectCount = Object.values(history).filter(
+      (e) => e === true
+    ).length;
+
+    // current correct inputs char count
+    const currCharIncorrectCount = Object.values(history).filter(
+      (e) => e === false
+    ).length;
+
+    // current missing inputs char count
+    const currCharMissingCount = Object.values(history).filter(
+      (e) => e === undefined
+    ).length;
+
+    // current total advanced char counts
+    const currCharAdvancedCount =
+      currCharCorrectCount + currCharMissingCount + currCharIncorrectCount;
+
+    // When total inputs char count is 0,
+    // that is to say, both currCharCorrectCount and currCharAdvancedCount are 0,
+    // accuracy turns out to be 0 but NaN.
+    const accuracy =
+      currCharCorrectCount === 0
+        ? 0
+        : (currCharCorrectCount / currCharAdvancedCount) * 100;
+
+    setStatsCharCount([
+      accuracy,
+      currCharCorrectCount,
+      currCharIncorrectCount,
+      currCharMissingCount,
+      currCharAdvancedCount,
+      currCharExtraCount,
+    ]);
+
+    checkPrev();
+    setWpm(getWpm(countDownConstant));
+    setStatus("finished");
+    setCountDown(countDownConstant);
+  };
+
+  useEffect(() => {
+    if (status !== "started") {
+      return;
+    }
+    if (countDown <= 0) {
+      finish();
+      return;
+    }
+    setWpm(getWpm(countDownConstant - countDown));
+  }, [countDown, status]);
+
+  useEffect(() => () => clearInterval(intervalRef.current), []);
 
   const UpdateInput = (e) => {
     if (status === "finished") {
       return;
     }
-    setCurrInput(e.target.value);
-    inputWordsHistory[currWordIndex] = e.target.value.trim();
+    const value = e.target.value;
+    if (isVirtualKeyRef.current) {
+      isVirtualKeyRef.current = false;
+      if (value.length < currInput.length) {
+        if (processKey("Backspace", 8)) {
+          return;
+        }
+      } else if (value.length > currInput.length) {
+        const typed = value[value.length - 1];
+        if (processKey(typed, typed === " " ? 32 : 0)) {
+          return;
+        }
+      }
+    }
+    setCurrInput(value);
+    inputWordsHistory[currWordIndex] = value.trim();
     setInputWordsHistory(inputWordsHistory);
   };
 
@@ -298,48 +337,50 @@ const TypeBox = ({
     if (status !== "finished" && soundMode) {
       play();
     }
-    const key = e.key;
-    const keyCode = e.keyCode;
     setCapsLocked(e.getModifierState("CapsLock"));
+    if (e.keyCode === 229 || e.key === "Unidentified") {
+      isVirtualKeyRef.current = true;
+      return;
+    }
+    isVirtualKeyRef.current = false;
+    processKey(e.key, e.keyCode, e);
+  };
 
+  // returns true when it has already set currInput itself
+  const processKey = (key, keyCode, e) => {
     // keydown count for KPM calculations to all types of operations
     if (status === "started") {
       setRawKeyStrokes(rawKeyStrokes + 1);
-      if (keyCode >= 65 && keyCode <= 90) {
-        setWpmKeyStrokes(wpmKeyStrokes + 1);
-      }
     }
 
     // disable Caps Lock key
     if (keyCode === 20) {
-      e.preventDefault();
-      return;
+      e?.preventDefault();
+      return false;
     }
 
     // disable shift alt ctrl
     if (keyCode >= 16 && keyCode <= 18) {
-      e.preventDefault();
-      return;
+      e?.preventDefault();
+      return false;
     }
 
     // disable tab key
     if (keyCode === 9) {
-      e.preventDefault();
+      e?.preventDefault();
       handleTabKeyOpen();
-      return;
+      return false;
     }
 
     if (status === "finished") {
       setCurrInput("");
       setPrevInput("");
-      return;
+      return true;
     }
 
-    // update stats when typing unless there is no effective wpm
-    if (wpmKeyStrokes !== 0) {
-      const currWpm =
-        (wpmKeyStrokes / 5 / (countDownConstant - countDown)) * 60.0;
-      setWpm(currWpm);
+    // ignore non-printable keys (arrows, Enter, Escape, Meta...)
+    if (keyCode !== 32 && keyCode !== 8 && key.length !== 1) {
+      return false;
     }
 
     // start the game by typing any thing
@@ -357,11 +398,11 @@ const TypeBox = ({
         // advance to next
         setCurrWordIndex(currWordIndex + 1);
         setCurrCharIndex(-1);
-        return;
+        return true;
       } else {
         // but don't allow entire word skip
         // console.log("entire word skip not allowed");
-        return;
+        return false;
       }
 
       // backspace
@@ -380,22 +421,17 @@ const TypeBox = ({
           setCurrCharIndex(prevInputWord.length - 1);
           setCurrWordIndex(currWordIndex - 1);
           setPrevInput(prevInputWord);
+          return true;
         }
-        return;
+        return false;
       }
       setCurrCharIndex(currCharIndex - 1);
       setCurrChar("");
-      return;
+      return false;
     } else {
       setCurrCharIndex(currCharIndex + 1);
       setCurrChar(key);
-      return;
-      // if (keyCode >= 65 && keyCode <= 90) {
-      //   setCurrCharIndex(currCharIndex + 1);
-      //   setCurrChar(key);
-      // } else {
-      //   return;
-      // }
+      return false;
     }
   };
 
@@ -447,9 +483,6 @@ const TypeBox = ({
       setInputWordsHistory(inputWordsHistoryUpdate);
       // reset prevInput to empty (will not go back)
       setPrevInput("");
-
-      // here count the space as effective wpm.
-      setWpmKeyStrokes(wpmKeyStrokes + 1);
       return true;
     } else {
       // console.log("detected unmatch");
@@ -778,6 +811,11 @@ const TypeBox = ({
         ref={textInputRef}
         type="text"
         className="hidden-input"
+        aria-label="Type the words shown above"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
         onKeyDown={(e) => handleKeyDown(e)}
         onKeyUp={(e) => handleKeyUp(e)}
         value={currInput}
