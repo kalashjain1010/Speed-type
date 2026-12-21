@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Speed Types: a minimal typing speed test</title>
+    <meta
+      name="description"
+      content="Test your typing speed in timed or word-count runs, with punctuation and numbers. Get WPM, accuracy and a speed chart, and track your personal bests."
+    />
+    <meta name="theme-color" content="#121314" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="canonical" href="https://speed-type-liart.vercel.app/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Speed Types" />
+    <meta property="og:url" content="https://speed-type-liart.vercel.app/" />
+    <meta property="og:title" content="Speed Types: a minimal typing speed test" />
+    <meta
+      property="og:description"
+      content="Timed and word-count typing tests with WPM, accuracy, a speed chart and personal bests."
+    />
+    <meta property="og:image" content="https://speed-type-liart.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Speed Types: a typing test showing 92 wpm and 97% accuracy" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Speed Types: a minimal typing speed test" />
+    <meta
+      name="twitter:description"
+      content="Timed and word-count typing tests with WPM, accuracy, a speed chart and personal bests."
+    />
+    <meta name="twitter:image" content="https://speed-type-liart.vercel.app/og.png" />
+
+    <script>
+      // set the theme before first paint to avoid a flash
+      (function () {
+        try {
+          var stored = localStorage.getItem("speedtype:theme");
+          var theme = stored === "light" || stored === "dark" ? stored : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.dataset.theme = theme;
+          if (theme === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f4ef");
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>Speed Types needs JavaScript to run the typing test.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
