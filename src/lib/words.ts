@@ -3,6 +3,8 @@ import english from "../assets/english.json";
 export interface WordOptions {
   punctuation: boolean;
   numbers: boolean;
+  /** practice drill: only use words containing at least one of these letters */
+  focus?: string;
 }
 
 export type Rng = () => number;
@@ -22,6 +24,9 @@ const randomNumber = (rng: Rng) => {
  * across calls, so time-mode tests can keep appending words seamlessly.
  */
 export function createWordStream(options: WordOptions, rng: Rng = Math.random) {
+  const focused = options.focus ? english.filter((w) => [...options.focus!].some((c) => w.includes(c))) : [];
+  // a few words is enough for a drill; fewer than 5 would repeat too much to be useful
+  const pool = focused.length >= 5 ? focused : english;
   let capitalizeNext = true;
   let previous = "";
 
@@ -31,7 +36,7 @@ export function createWordStream(options: WordOptions, rng: Rng = Math.random) {
       word = randomNumber(rng);
     } else {
       do {
-        word = pick(english, rng);
+        word = pick(pool, rng);
       } while (word === previous);
     }
     previous = word;

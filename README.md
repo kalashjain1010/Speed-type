@@ -14,6 +14,7 @@ A minimal typing speed test that shows you where you slow down. Pick a mode and 
   - Consistency
   - Correct / incorrect / extra / missed characters
   - An inline SVG chart of WPM, raw WPM and errors for every second
+- **Weak-key practice**: the results screen lists the letters you missed most. One click starts a drill made only of words that contain them. Drills never count toward personal bests
 - **Personal bests**, kept per mode (for example "time 30s · punctuation") in `localStorage`
 - **Keyboard first**: `Tab` then `Enter` restarts, `Esc` resets at any time, `Enter` on the results screen starts the next test, and typing anywhere jumps back into the test
 - **Light and dark themes**: follows the system setting by default, and remembers your choice without a flash on load

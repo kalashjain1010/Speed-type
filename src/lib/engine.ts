@@ -87,6 +87,37 @@ export function countChars(state: Pick<TestState, "words" | "typed">, includeCur
   return counts;
 }
 
+export interface WeakKey {
+  key: string;
+  misses: number;
+  seen: number;
+}
+
+/**
+ * Letters most often left wrong or missed, from the final typed text.
+ * shortcut: mistakes fixed with backspace are not counted; track keystrokes per letter if drills need them.
+ */
+export function weakKeys(state: Pick<TestState, "words" | "typed">, limit = 3): WeakKey[] {
+  const stats = new Map<string, WeakKey>();
+  const current = state.typed.length - 1;
+  state.typed.forEach((input, i) => {
+    const target = (state.words[i] ?? "").toLowerCase();
+    const checked = i < current ? target.length : Math.min(input.length, target.length);
+    for (let j = 0; j < checked; j++) {
+      const key = target[j]!;
+      if (key < "a" || key > "z") continue;
+      const entry = stats.get(key) ?? { key, misses: 0, seen: 0 };
+      entry.seen++;
+      if (input[j]?.toLowerCase() !== key) entry.misses++;
+      stats.set(key, entry);
+    }
+  });
+  return [...stats.values()]
+    .filter((s) => s.misses > 0)
+    .sort((a, b) => b.misses / b.seen - a.misses / a.seen || b.misses - a.misses || a.key.localeCompare(b.key))
+    .slice(0, limit);
+}
+
 /**
  * Net characters (correct words + the space after each) and raw characters (everything typed).
  * The word in progress counts its correctly typed prefix.

@@ -6,7 +6,7 @@ import { Results } from "./components/Results";
 import { TypingArea } from "./components/TypingArea";
 import { useTheme } from "./hooks/useTheme";
 import { useTypingTest } from "./hooks/useTypingTest";
-import { buildResult } from "./lib/engine";
+import { buildResult, weakKeys } from "./lib/engine";
 import { playClick, preloadClick } from "./lib/sound";
 import { loadBests, loadSettings, modeKey, modeLabel, recordBest, saveSettings, type Settings } from "./lib/storage";
 
@@ -19,18 +19,22 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const key = modeKey(settings);
   const [bestBefore, setBestBefore] = useState(() => loadBests()[key]);
+  // letters being drilled; practice runs never count toward personal bests
+  const [practice, setPractice] = useState<string | null>(null);
 
   const result = useMemo(() => (state.status === "finished" ? buildResult(state) : null), [state]);
+  const weak = useMemo(() => (state.status === "finished" ? weakKeys(state) : []), [state]);
 
   useEffect(() => {
-    if (result && result.wpm > 0) {
+    if (result && result.wpm > 0 && !practice) {
       recordBest(key, { wpm: result.wpm, raw: result.raw, accuracy: result.accuracy });
     }
-  }, [result, key]);
+  }, [result, key, practice]);
 
   const start = useCallback(
-    (next: Settings, repeat = false) => {
-      restart(next, repeat);
+    (next: Settings, repeat = false, focus: string | null = null) => {
+      restart(focus ? { ...next, focus } : next, repeat);
+      setPractice(focus);
       setBestBefore(loadBests()[modeKey(next)]);
       requestAnimationFrame(() => inputRef.current?.focus());
     },
@@ -76,7 +80,7 @@ export default function App() {
       ? String(Math.max(0, settings.time - state.samples.length))
       : `${Math.min(current, settings.words)}/${settings.words}`;
   const liveWpm = state.status === "running" && state.samples.length > 0 ? state.samples.at(-1)!.wpm : null;
-  const label = modeLabel(settings);
+  const label = practice ? `${modeLabel(settings)} · practice ${[...practice].join(" ")}` : modeLabel(settings);
 
   return (
     <div className="app" data-status={state.status}>
@@ -88,6 +92,7 @@ export default function App() {
       />
 
       <main className="main">
+        <h1 className="visually-hidden">Speed Types typing test</h1>
         <ConfigBar settings={settings} onChange={updateSettings} />
 
         {result ? (
@@ -95,8 +100,11 @@ export default function App() {
             result={result}
             label={label}
             previousBest={bestBefore}
+            practice={practice !== null}
+            weakKeys={weak}
             onNext={() => start(settings)}
-            onRepeat={() => start(settings, true)}
+            onRepeat={() => start(settings, true, practice)}
+            onPractice={(keys) => start(settings, false, keys)}
           />
         ) : (
           <>
@@ -107,10 +115,12 @@ export default function App() {
               liveWpm={liveWpm}
               onInput={handleInput}
               onBackspaceEmpty={backspaceEmpty}
-              onRestart={() => start(settings)}
+              onRestart={() => start(settings, false, practice)}
             />
             <p className="pb-hint chrome">
-              {bestBefore ? (
+              {practice ? (
+                <>practice drill for {[...practice].join(" ")} · not counted toward personal bests</>
+              ) : bestBefore ? (
                 <>
                   best for {label}: <strong>{Math.round(bestBefore.wpm)} wpm</strong> · {Math.round(bestBefore.accuracy)}% acc
                 </>

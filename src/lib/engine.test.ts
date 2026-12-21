@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResult, consistency, countChars, createState, reducer, speedChars, type Action, type TestState } from "./engine";
+import { buildResult, consistency, countChars, createState, reducer, speedChars, weakKeys, type Action, type TestState } from "./engine";
 import { createWordStream } from "./words";
 
 const run = (state: TestState, ...actions: Action[]) => actions.reduce(reducer, state);
@@ -123,5 +123,31 @@ describe("word stream", () => {
   it("produces plain lowercase words by default", () => {
     const words = createWordStream({ punctuation: false, numbers: false })(200);
     expect(words.every((w) => /^[a-z]+$/.test(w))).toBe(true);
+  });
+});
+
+describe("weakKeys", () => {
+  it("ranks letters by miss rate across committed words and the typed part of the current word", () => {
+    const keys = weakKeys({ words: ["there", "three", "tree", "zebra"], typed: ["thwre", "thrwe", "tr", "zx"] });
+    // e: one miss each in "there", "three" and "zebra" (typed so far), two left out of "tree"
+    expect(keys).toEqual([{ key: "e", misses: 5, seen: 7 }]);
+  });
+
+  it("ignores case, punctuation and digits", () => {
+    expect(weakKeys({ words: ["Hi,", "42", ""], typed: ["hi.", "41", ""] })).toEqual([]);
+  });
+
+  it("counts letters left out of a committed word as misses", () => {
+    expect(weakKeys({ words: ["quiz", "x"], typed: ["qu", ""] })).toEqual([
+      { key: "i", misses: 1, seen: 1 },
+      { key: "z", misses: 1, seen: 1 },
+    ]);
+  });
+});
+
+describe("focused word stream", () => {
+  it("only uses words containing a focus letter", () => {
+    const words = createWordStream({ punctuation: false, numbers: false, focus: "qz" })(200);
+    expect(words.every((w) => /[qz]/.test(w))).toBe(true);
   });
 });

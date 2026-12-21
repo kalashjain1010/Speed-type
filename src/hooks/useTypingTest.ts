@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createState, reducer } from "../lib/engine";
-import { createWordStream } from "../lib/words";
+import { createWordStream, type WordOptions } from "../lib/words";
 import type { Settings } from "../lib/storage";
 
 /** time mode keeps this many upcoming words buffered */
@@ -18,7 +18,7 @@ export function useTypingTest(settings: Settings) {
   const streamRef = useRef(initial.stream);
   const [state, dispatch] = useReducer(reducer, initial.state);
 
-  const restart = useCallback((next: Settings, repeat = false) => {
+  const restart = useCallback((next: Settings & Pick<WordOptions, "focus">, repeat = false) => {
     if (repeat) {
       dispatch({ type: "reset", words: state.words, endOnLastWord: next.mode === "words" });
       return;

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { TestResult } from "../lib/engine";
+import type { TestResult, WeakKey } from "../lib/engine";
 import type { PersonalBest } from "../lib/storage";
 import { ArrowRightIcon, RepeatIcon, TrophyIcon } from "./Icons";
 import { WpmChart } from "./WpmChart";
@@ -8,15 +8,18 @@ interface ResultsProps {
   result: TestResult;
   label: string;
   previousBest: PersonalBest | undefined;
+  practice: boolean;
+  weakKeys: WeakKey[];
   onNext: () => void;
   onRepeat: () => void;
+  onPractice: (keys: string) => void;
 }
 
 const r = Math.round;
 
-export function Results({ result, label, previousBest, onNext, onRepeat }: ResultsProps) {
+export function Results({ result, label, previousBest, practice, weakKeys, onNext, onRepeat, onPractice }: ResultsProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const isBest = result.wpm > 0 && (!previousBest || result.wpm > previousBest.wpm);
+  const isBest = !practice && result.wpm > 0 && (!previousBest || result.wpm > previousBest.wpm);
   const { correct, incorrect, extra, missed } = result.chars;
 
   // focus the panel, not a button: a space typed right as the timer ends must not start a new test
@@ -82,7 +85,9 @@ export function Results({ result, label, previousBest, onNext, onRepeat }: Resul
 
       <p className={"best" + (isBest ? " best--new" : "")} role="status">
         <TrophyIcon width={16} height={16} />
-        {isBest ? (
+        {practice ? (
+          "Practice drill · not counted toward personal bests"
+        ) : isBest ? (
           <>
             New personal best
             {previousBest && <span className="best__prev">up from {r(previousBest.wpm)} wpm</span>}
@@ -95,6 +100,20 @@ export function Results({ result, label, previousBest, onNext, onRepeat }: Resul
           "No personal best yet for this mode"
         )}
       </p>
+
+      {weakKeys.length > 0 && (
+        <div className="weak" role="group" aria-label="Keys you missed most">
+          <span className="weak__label">missed most</span>
+          {weakKeys.map((k) => (
+            <kbd key={k.key} className="weak__key" title={`${k.misses} of ${k.seen} missed`}>
+              {k.key}
+            </kbd>
+          ))}
+          <button type="button" className="button" onClick={() => onPractice(weakKeys.map((k) => k.key).join(""))}>
+            Practice these keys
+          </button>
+        </div>
+      )}
 
       <div className="results__actions">
         <button type="button" className="button button--primary" onClick={onNext}>
